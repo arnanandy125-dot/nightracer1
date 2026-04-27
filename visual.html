@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cyberpunk HUD</title>
+  <link rel="stylesheet" href="visual.css">
+</head>
+
+<body>
+  <div class="street-scene" aria-hidden="true">
+    <div class="skyline"></div>
+    <div class="city-haze"></div>
+
+    <div class="car-row">
+      <div class="car c1"></div>
+      <div class="car c2"></div>
+      <div class="car c3"></div>
+      <div class="car c4"></div>
+      <div class="car c5"></div>
+    </div>
+
+    <div class="road">
+      <span class="lane lane-left"></span>
+      <span class="lane lane-mid"></span>
+      <span class="lane lane-right"></span>
+    </div>
+
+    <div class="bike">
+      <span class="bike-glow"></span>
+      <span class="bike-wheel"></span>
+      <span class="bike-body"></span>
+    </div>
+  </div>
+
+  <div class="scene-copy">
+    <p class="scene-kicker">Illegal Neon Circuit</p>
+    <h1 class="scene-title" data-text="Night Runner">Night Runner</h1>
+    <p class="scene-caption">Midnight run loaded. Pulse scan is live and pursuit traffic is forming behind you.</p>
+  </div>
+
+  <div class="scene-shell">
+    <div class="hud-panel">
+      <div class="hud-header">
+        <p class="hud-label">Navigation</p>
+        <h2>Main Menu</h2>
+        <p class="hud-subtext">Choose where you want to go next.</p>
+      </div>
+
+      <div class="hud-menu">
+        <button class="menu-item is-active">Dashboard</button>
+        <button class="menu-item">Messages</button>
+        <button class="menu-item">Settings</button>
+        <button class="menu-item">Log Out</button>
+      </div>
+
+      <div class="dashboard-card">
+        <div class="dashboard-header">
+          <div>
+            <p class="dashboard-label">Dashboard</p>
+            <h3>Pursuit Radar</h3>
+          </div>
+          <span class="dashboard-badge">Live</span>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="radar-panel" aria-hidden="true">
+            <div class="radar-scope">
+              <span class="radar-dot dot-1"></span>
+              <span class="radar-dot dot-2"></span>
+              <span class="radar-dot dot-3"></span>
+              <span class="radar-dot dot-4"></span>
+            </div>
+          </div>
+
+          <div class="dashboard-stats">
+            <div class="stat-chip"><span>Heat</span><strong>02</strong></div>
+            <div class="stat-chip"><span>Rivals</span><strong>05</strong></div>
+            <div class="stat-chip"><span>Route</span><strong>Dockline</strong></div>
+            <div class="stat-chip"><span>Status</span><strong>Armed</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

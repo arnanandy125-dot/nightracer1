@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radar Console</title>
+  <style>
+    :root {
+      --bg-top: #1a1208;
+      --bg-bottom: #080502;
+      --panel: rgba(26, 14, 8, 0.72);
+      --line: rgba(255, 168, 71, 0.34);
+      --text: #ffe7c5;
+      --muted: rgba(255, 231, 197, 0.7);
+      --accent: #ff9f43;
+      --accent-soft: #ffd28e;
+      --ok: #a8ff6e;
+      --warn: #ffd28e;
+      --radius: 8px;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+      --panel-padding: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      padding: 20px;
+      display: grid;
+      place-items: center;
+      font-family: Verdana, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 10%, rgba(255, 159, 67, 0.2), transparent 35%),
+        radial-gradient(circle at 85% 5%, rgba(255, 210, 142, 0.12), transparent 30%),
+        linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+    }
+
+    .console {
+      width: min(100%, 960px);
+      display: grid;
+      gap: 14px;
+      grid-template-columns: 1.1fr 0.9fr;
+    }
+
+    .panel {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      backdrop-filter: blur(8px);
+      box-shadow: inset 0 0 0 1px rgba(255, 159, 67, 0.08), var(--shadow);
+      isolation: isolate;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0 24px,
+        rgba(255, 168, 71, 0.04) 24px 25px
+      );
+      z-index: 0;
+    }
+
+    .panel-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .radar {
+      min-height: 380px;
+      padding: var(--panel-padding);
+      display: grid;
+      align-content: start;
+      gap: 14px;
+    }
+
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .head h1 {
+      margin: 0;
+      font-size: clamp(18px, 2.4vw, 24px);
+      color: var(--accent-soft);
+      letter-spacing: 0.02em;
+    }
+
+    .status-pill {
+      border: 1px solid rgba(168, 255, 110, 0.5);
+      color: var(--ok);
+      padding: 5px 9px;
+      font-size: 11px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      background: rgba(168, 255, 110, 0.12);
+      transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+    }
+
+    .status-pill.warning {
+      color: var(--warn);
+      border-color: rgba(255, 210, 142, 0.55);
+      background: rgba(255, 210, 142, 0.12);
+    }
+
+    .scope {
+      position: relative;
+      width: min(100%, 320px);
+      aspect-ratio: 1;
+      margin: 2px auto 0;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 168, 71, 0.6);
+      overflow: hidden;
+      background:
+        radial-gradient(circle, rgba(255, 168, 71, 0.12), rgba(10, 6, 3, 0.4) 72%),
+        repeating-radial-gradient(circle, transparent 0 32px, rgba(255, 168, 71, 0.17) 32px 33px);
+    }
+
+    .scope::before {
+      content: "";
+      position: absolute;
+      width: 50%;
+      height: 2px;
+      left: 50%;
+      top: 50%;
+      transform-origin: left center;
+      background: linear-gradient(90deg, rgba(255, 211, 145, 0.95), transparent);
+      box-shadow: 0 0 14px rgba(255, 211, 145, 0.7);
+      animation: sweep 4.5s linear infinite;
+      will-change: transform;
+    }
+
+    .scope::after {
+      content: "";
+      position: absolute;
+      inset: 49.5% 0 auto;
+      height: 1px;
+      background: rgba(255, 168, 71, 0.35);
+      box-shadow: 0 -120px 0 rgba(255, 168, 71, 0.1), 0 120px 0 rgba(255, 168, 71, 0.1);
+    }
+
+    .blip {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      box-shadow: 0 0 10px rgba(255, 210, 142, 0.9);
+      transform: translate(-50%, -50%);
+      animation: blink 1.8s ease-in-out infinite;
+    }
+
+    .blip.b1 { left: 30%; top: 35%; animation-delay: 0.2s; }
+    .blip.b2 { left: 58%; top: 26%; animation-delay: 0.7s; }
+    .blip.b3 { left: 68%; top: 67%; animation-delay: 1.3s; }
+    .blip.b4 { left: 40%; top: 75%; animation-delay: 0.9s; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .stat {
+      border: 1px solid rgba(255, 168, 71, 0.24);
+      background: rgba(15, 8, 3, 0.55);
+      border-radius: 4px;
+      padding: 8px;
+    }
+
+    .stat span {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .stat strong {
+      color: var(--accent-soft);
+      font-size: 14px;
+    }
+
+    .feed {
+      min-height: 380px;
+      padding: var(--panel-padding);
+      display: grid;
+      align-content: start;
+      gap: 12px;
+    }
+
+    .feed h2 {
+      margin: 0;
+      color: var(--accent-soft);
+      font-size: 17px;
+      letter-spacing: 0.02em;
+    }
+
+    .log {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+      max-height: 270px;
+      overflow: hidden;
+    }
+
+    .log-item {
+      padding: 9px 10px;
+      border: 1px solid rgba(255, 168, 71, 0.24);
+      background: rgba(18, 10, 4, 0.56);
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 1.45;
+      animation: slideIn 300ms ease;
+    }
+
+    .log-item time {
+      color: var(--accent-soft);
+      margin-right: 6px;
+      font-weight: 700;
+    }
+
+    .meter {
+      display: grid;
+      gap: 7px;
+      font-size: 12px;
+    }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .meter-track {
+      height: 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 168, 71, 0.25);
+      background: rgba(8, 5, 2, 0.8);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-soft));
+      box-shadow: 0 0 12px rgba(255, 211, 145, 0.55);
+      transition: width 320ms ease;
+    }
+
+    @keyframes sweep {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes blink {
+      0%,
+      100% { opacity: 0.25; transform: translate(-50%, -50%) scale(0.7); }
+      50% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 860px) {
+      .console {
+        grid-template-columns: 1fr;
+      }
+
+      .radar,
+      .feed {
+        min-height: auto;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="console">
+    <section class="panel radar" aria-label="Radar panel">
+      <div class="panel-content">
+        <div class="head">
+          <h1>Range Radar</h1>
+          <span class="status-pill" id="mode" role="status" aria-live="polite">Tracking</span>
+        </div>
+
+        <div class="scope" aria-hidden="true">
+          <span class="blip b1"></span>
+          <span class="blip b2"></span>
+          <span class="blip b3"></span>
+          <span class="blip b4"></span>
+        </div>
+
+        <div class="stats" aria-label="Live radar stats">
+          <div class="stat"><span>Bearing</span><strong id="bearing">082 deg</strong></div>
+          <div class="stat"><span>Distance</span><strong id="distance">12.4 km</strong></div>
+          <div class="stat"><span>Signal</span><strong id="signal">94%</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel feed" aria-label="Activity panel">
+      <div class="panel-content">
+        <h2>Activity Feed</h2>
+        <ul class="log" id="log" aria-live="polite"></ul>
+
+        <div class="meter">
+          <div class="meter-head">
+            <span>Scan Load</span>
+            <span id="load-value">52%</span>
+          </div>
+          <div class="meter-track" aria-hidden="true">
+            <div class="meter-fill" id="load-fill"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const log = document.getElementById("log");
+      const loadFill = document.getElementById("load-fill");
+      const loadValue = document.getElementById("load-value");
+      const bearingEl = document.getElementById("bearing");
+      const distanceEl = document.getElementById("distance");
+      const signalEl = document.getElementById("signal");
+      const modeEl = document.getElementById("mode");
+
+      const actions = [
+        "Sector pulse verified",
+        "Echo cluster adjusted",
+        "Route lock recalculated",
+        "Noise floor stabilized",
+        "Target drift corrected",
+        "Beacon handshake complete",
+        "Sweep latency normalized"
+      ];
+
+      const limits = { minLogItems: 4, maxLogItems: 7 };
+      const timers = [];
+
+      const randomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+      const randomFloat = (min, max, digits) => (Math.random() * (max - min) + min).toFixed(digits);
+
+      function pushLog() {
+        const item = document.createElement("li");
+        item.className = "log-item";
+
+        const timeEl = document.createElement("time");
+        timeEl.dateTime = new Date().toISOString();
+        timeEl.textContent = new Date().toLocaleTimeString("en-US", { hour12: false });
+
+        item.append(timeEl, document.createTextNode(actions[randomInt(0, actions.length - 1)]));
+        log.prepend(item);
+
+        while (log.children.length > limits.maxLogItems) {
+          log.removeChild(log.lastChild);
+        }
+      }
+
+      function updateState() {
+        const bearing = String(randomInt(0, 359)).padStart(3, "0");
+        const distance = randomFloat(3.2, 18.9, 1);
+        const signal = randomInt(86, 99);
+        const load = randomInt(34, 92);
+        const isWarning = load > 78;
+
+        bearingEl.textContent = bearing + " deg";
+        distanceEl.textContent = distance + " km";
+        signalEl.textContent = signal + "%";
+        loadFill.style.width = load + "%";
+        loadValue.textContent = load + "%";
+
+        modeEl.textContent = isWarning ? "High Load" : "Tracking";
+        modeEl.classList.toggle("warning", isWarning);
+      }
+
+      function seedFeed() {
+        for (let index = 0; index < limits.minLogItems; index += 1) {
+          pushLog();
+        }
+      }
+
+      function start() {
+        updateState();
+        seedFeed();
+
+        timers.push(setInterval(updateState, 1000));
+        timers.push(setInterval(pushLog, 1600));
+      }
+
+      start();
+
+      window.addEventListener("beforeunload", function () {
+        for (const timer of timers) {
+          clearInterval(timer);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
